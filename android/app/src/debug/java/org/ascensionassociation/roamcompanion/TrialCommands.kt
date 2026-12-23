@@ -1,0 +1,82 @@
+package org.ascensionassociation.roamcompanion
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Process
+import android.os.SystemClock
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
+
+/** Commands for the trial, sent by android/trial.sh; the answer is the broadcast's result. */
+class TrialCommands : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val lock = Lock(context)
+        val app = intent.getStringExtra("app")
+        if (intent.getStringExtra("do") == "online") return online(goAsync())
+        val answer = runCatching {
+            when (val command = intent.getStringExtra("do")) {
+                "status" -> lock.status()
+                "lock" -> report(lock.lock())
+                "unlock" -> report(lock.unlock())
+                "release" -> report(lock.release())
+                "block" -> "ok".also { BlockVpnService.setBlocking(context, true) }
+                "allow" -> "ok".also { BlockVpnService.setBlocking(context, false) }
+                "suspend" -> "ok".also { lock.setSuspended(listOf(app!!), true) }
+                "resume" -> "ok".also { lock.setSuspended(listOf(app!!), false) }
+                // USB debugging goes off for a minute, then comes back by itself.
+                "debugging-off" -> "ok".also {
+                    DebuggingBack.schedule(context)
+                    lock.setDebuggingBlocked(true)
+                }
+                // Ends the app the way Android does when memory runs out.
+                "die" -> "ok".also { thread { Thread.sleep(500); Process.killProcess(Process.myPid()) } }
+                else -> "unknown command: $command"
+            }
+        }.getOrElse { "failed: $it" }
+        resultData = answer
+    }
+
+    private fun report(failed: List<String>) =
+        if (failed.isEmpty()) "ok" else failed.joinToString("\n", "failed:\n")
+
+    /** Whether RoamCompanion itself reaches the internet. */
+    private fun online(result: PendingResult) {
+        thread {
+            result.resultData = runCatching {
+                val c = URL("https://fltr.us/").openConnection() as HttpURLConnection
+                c.connectTimeout = 4000
+                c.readTimeout = 4000
+                "online: ${c.responseCode}"
+            }.getOrElse { "offline: $it" }
+            result.finish()
+        }
+    }
+}
+
+/** Allows USB debugging again, a minute after a test turned it off or at the next restart. */
+class DebuggingBack : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val lock = Lock(context)
+        if (lock.isOwner) lock.setDebuggingBlocked(false)
+    }
+
+    companion object {
+        fun schedule(context: Context) {
+            val back = PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, DebuggingBack::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + 60_000,
+                back,
+            )
+        }
+    }
+}
