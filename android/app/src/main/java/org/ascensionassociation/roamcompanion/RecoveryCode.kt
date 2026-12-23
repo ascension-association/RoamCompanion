@@ -1,6 +1,7 @@
 package org.ascensionassociation.roamcompanion
 
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -9,44 +10,86 @@ import javax.crypto.spec.PBEKeySpec
 /**
  * The code that opens a locked phone without a connection. The parent sees
  * it once, before the phone locks; [file] keeps only a salted hash of it.
- * 16 characters hold 80 random bits, far too many to guess, so there's no
- * limit on tries for a teenager to use up on purpose.
+ * Eight digits are safe because wrong ones soon mean a wait of an hour each.
  */
-class RecoveryCode(private val file: File) {
+class RecoveryCode(private val file: File, private val now: () -> Moment) {
+    /** A time that changing the phone's clock can't move: which start of the phone this is, and how long ago it was. */
+    data class Moment(val boot: Int, val sinceBoot: Long)
+
+    private class Tries(val wrong: Int, val last: Moment)
+
+    private val triesFile = File(file.path + "-tries")
+
     val isSet get() = file.exists()
 
     fun set(code: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        file.writeText("${hex(salt)} ${hex(hash(clean(code), salt))}")
+        write(file, "${hex(salt)} ${hex(hash(code, salt))}")
+        triesFile.delete()
     }
 
-    fun matches(code: String): Boolean {
-        val typed = clean(code)
-        if (!isSet || typed.length != LENGTH) return false
+    /** Whether [typed] is the code. Always false during a wait, which it neither ends nor extends. */
+    fun matches(typed: String): Boolean {
+        val code = clean(typed)
+        if (!isSet || code.length != LENGTH || waitLeft() > 0) return false
+        // Counted as wrong before it's checked, so ending the app meanwhile doesn't win a try.
+        write(triesFile, now().let { "${wrong() + 1} ${it.boot} ${it.sinceBoot}" })
         val (salt, hash) = file.readText().split(' ').map(::bytes)
-        return MessageDigest.isEqual(hash, hash(typed, salt))
+        return MessageDigest.isEqual(hash, hash(code, salt)).also { if (it) triesFile.delete() }
     }
+
+    /** Milliseconds until another code can be tried. A restart starts the wait over, as nothing tells how long the phone was off. */
+    fun waitLeft(): Long {
+        val tries = tries() ?: return 0
+        val now = now()
+        val from = if (tries.last.boot == now.boot) tries.last.sinceBoot else 0
+        return (from + waitAfter(tries.wrong) - now.sinceBoot).coerceAtLeast(0)
+    }
+
+    /** How many more codes can be tried before the first wait. */
+    fun freeTriesLeft() = (FREE_TRIES - wrong()).coerceAtLeast(0)
 
     fun clear() {
         file.delete()
+        triesFile.delete()
+    }
+
+    private fun wrong() = tries()?.wrong ?: 0
+
+    private fun tries(): Tries? {
+        if (!triesFile.exists()) return null
+        val (wrong, boot, sinceBoot) = triesFile.readText().split(' ')
+        return Tries(wrong.toInt(), Moment(boot.toInt(), sinceBoot.toLong()))
+    }
+
+    /** Replaces [to] whole, and on the disk itself, so that cutting the power can't undo or damage it. */
+    private fun write(to: File, text: String) {
+        val new = File(to.path + ".new")
+        FileOutputStream(new).use {
+            it.write(text.toByteArray())
+            it.fd.sync()
+        }
+        check(new.renameTo(to)) { "can't write ${to.name}" }
     }
 
     companion object {
-        // Without I, L, O and U, which are easy to misread.
-        private const val ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-        private const val LENGTH = 16
+        private const val LENGTH = 8
+        private const val FREE_TRIES = 5
+        private const val MINUTE = 60_000L
 
-        /** A new code, such as 7K3M-Q0XT-9BWE-4HNA. */
-        fun make(): String {
-            val random = SecureRandom()
-            return (1..LENGTH).map { ALPHABET[random.nextInt(ALPHABET.length)] }
-                .chunked(4).joinToString("-") { it.joinToString("") }
+        /** A new code, such as 48271936. */
+        fun make(): String = SecureRandom().let { random -> (1..LENGTH).joinToString("") { "${random.nextInt(10)}" } }
+
+        /** The digits alone, however they were spaced. */
+        private fun clean(code: String) = code.filter { it in '0'..'9' }
+
+        internal fun waitAfter(wrong: Int): Long = when (wrong - FREE_TRIES) {
+            in Int.MIN_VALUE..-1 -> 0
+            0 -> 1 * MINUTE
+            1 -> 5 * MINUTE
+            2 -> 15 * MINUTE
+            else -> 60 * MINUTE
         }
-
-        /** What was meant: any case, with or without dashes, and look-alike letters read as digits. */
-        internal fun clean(code: String) = code.uppercase()
-            .replace('O', '0').replace('I', '1').replace('L', '1')
-            .filter { it in ALPHABET }
 
         private fun hash(code: String, salt: ByteArray): ByteArray =
             SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")

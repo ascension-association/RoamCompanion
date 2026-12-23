@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
@@ -32,10 +33,26 @@ class Lock(private val context: Context) {
         }
     private val files get() = context.createDeviceProtectedStorageContext().filesDir
     private val lockedFile get() = File(files, "locked")
-    private val code get() = RecoveryCode(File(files, "recovery"))
+    private val code get() = RecoveryCode(File(files, "recovery")) {
+        RecoveryCode.Moment(
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT),
+            SystemClock.elapsedRealtime(),
+        )
+    }
 
-    /** Whether [typed] may undo things: any time while the phone isn't locked, else only the recovery code. */
-    fun allows(typed: String) = !isLocked || code.matches(typed)
+    /** Null if [typed] may undo things: any time while the phone isn't locked, else only the recovery code. If not, why. */
+    fun refusal(typed: String): String? {
+        if (!isLocked || code.matches(typed)) return null
+        waitMessage()?.let { return it }
+        return "That isn’t the recovery code. Tries left before a wait: ${code.freeTriesLeft()}."
+    }
+
+    /** How long until a code can be tried again, or null if one can be now. */
+    fun waitMessage(): String? {
+        val minutes = (code.waitLeft() + 59_999) / 60_000
+        if (!isLocked || minutes == 0L) return null
+        return "Too many wrong codes. Try again in $minutes ${if (minutes == 1L) "minute" else "minutes"}."
+    }
 
     /**
      * Locks the phone. Each step stands alone, so one that a phone maker's

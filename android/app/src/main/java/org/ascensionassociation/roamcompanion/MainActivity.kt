@@ -65,22 +65,24 @@ class MainActivity : Activity() {
     /** Runs [then] at once on a phone that isn't locked, else after the recovery code. */
     private fun withCode(then: () -> Unit) {
         if (!lock.isLocked) return then()
+        lock.waitMessage()?.let { return say(it) }
         val typed = EditText(this).apply {
             hint = "Recovery code"
-            // Visible as it's typed, but not learned by the keyboard.
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
-                InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            inputType = InputType.TYPE_CLASS_NUMBER
         }
         secure(
             AlertDialog.Builder(this)
                 .setTitle("Enter the recovery code")
                 .setView(typed)
                 .setPositiveButton("Continue") { _, _ ->
-                    if (lock.allows(typed.text.toString())) then() else show(listOf("that isn't the recovery code"))
+                    lock.refusal(typed.text.toString())?.let(::say) ?: then()
                 }
                 .setNegativeButton("Cancel", null),
         )
+    }
+
+    private fun say(message: String) {
+        AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
     }
 
     /** Shows a dialog that can't be captured in a screenshot or recording. */

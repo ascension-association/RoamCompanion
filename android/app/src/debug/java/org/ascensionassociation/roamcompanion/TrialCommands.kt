@@ -26,6 +26,8 @@ class TrialCommands : BroadcastReceiver() {
                     report(lock.lock(code)) + if (had) "" else "\nrecovery code: $code"
                 }
                 "unlock" -> report(lock.unlock())
+                // Tries a recovery code as the app does, and changes nothing else.
+                "code" -> lock.refusal(app!!) ?: "That is the recovery code."
                 "release" -> report(lock.release())
                 "block" -> "ok".also { FilterVpnService.setBlocking(context, true) }
                 "allow" -> "ok".also { FilterVpnService.setBlocking(context, false) }
