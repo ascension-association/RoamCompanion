@@ -30,13 +30,21 @@ class Lock(private val context: Context) {
         private set(value) {
             if (value) lockedFile.createNewFile() else lockedFile.delete()
         }
-    private val lockedFile get() = File(context.createDeviceProtectedStorageContext().filesDir, "locked")
+    private val files get() = context.createDeviceProtectedStorageContext().filesDir
+    private val lockedFile get() = File(files, "locked")
+    private val code get() = RecoveryCode(File(files, "recovery"))
+
+    /** Whether [typed] may undo things: any time while the phone isn't locked, else only the recovery code. */
+    fun allows(typed: String) = !isLocked || code.matches(typed)
 
     /**
      * Locks the phone. Each step stands alone, so one that a phone maker's
      * Android refuses doesn't stop the rest; returns the ones that failed.
+     * [newCode] opens it again; the parent must have it before this. Locking
+     * a locked phone again keeps the code it has.
      */
-    fun lock(): List<String> = steps {
+    fun lock(newCode: String): List<String> = steps {
+        if (!isLocked) code.set(newCode)
         isLocked = true
         for (key in Restrictions.forSdk(Build.VERSION.SDK_INT)) {
             step(key) {
@@ -59,7 +67,8 @@ class Lock(private val context: Context) {
     /** Undoes [lock] and the rest, and leaves RoamCompanion the device owner. */
     fun unlock(): List<String> = steps {
         isLocked = false
-        step("internet") { BlockVpnService.setBlocking(context, false) }
+        code.clear()
+        step("internet") { FilterVpnService.setBlocking(context, false) }
         step("check") {
             CheckJob.cancel(context)
             context.stopService(Intent(context, GuardService::class.java))
@@ -131,7 +140,7 @@ class Lock(private val context: Context) {
         appendLine("user control off: ${self in dpm.getUserControlDisabledPackages(admin)}")
         appendLine("locked: $isLocked")
         appendLine("always-on VPN: ${dpm.getAlwaysOnVpnPackage(admin) == self}")
-        appendLine("VPN: ${BlockVpnService.state}")
+        appendLine("VPN: ${FilterVpnService.status()}")
         append("suspended: ${suspended().joinToString().ifEmpty { "none" }}")
     }
 

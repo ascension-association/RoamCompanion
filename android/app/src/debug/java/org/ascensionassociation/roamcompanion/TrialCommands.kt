@@ -20,11 +20,15 @@ class TrialCommands : BroadcastReceiver() {
         val answer = runCatching {
             when (val command = intent.getStringExtra("do")) {
                 "status" -> lock.status()
-                "lock" -> report(lock.lock())
+                "lock" -> {
+                    val code = RecoveryCode.make()
+                    val had = lock.isLocked
+                    report(lock.lock(code)) + if (had) "" else "\nrecovery code: $code"
+                }
                 "unlock" -> report(lock.unlock())
                 "release" -> report(lock.release())
-                "block" -> "ok".also { BlockVpnService.setBlocking(context, true) }
-                "allow" -> "ok".also { BlockVpnService.setBlocking(context, false) }
+                "block" -> "ok".also { FilterVpnService.setBlocking(context, true) }
+                "allow" -> "ok".also { FilterVpnService.setBlocking(context, false) }
                 "suspend" -> "ok".also { lock.setSuspended(listOf(app!!), true) }
                 "resume" -> "ok".also { lock.setSuspended(listOf(app!!), false) }
                 // USB debugging goes off for a minute, then comes back by itself.

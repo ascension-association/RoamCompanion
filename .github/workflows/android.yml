@@ -20,6 +20,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      # Go builds the filter from FLTR-appliance, with gomobile and the runner's
+      # NDK; GOTOOLCHAIN fetches the Go release its go.mod asks for.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests, debug build and lint
         run: ./gradlew testDebugUnitTest assembleDebug lintDebug

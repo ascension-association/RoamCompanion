@@ -8,7 +8,7 @@
     <application
         android:name=".RoamApplication"
         android:allowBackup="false"
-        android:icon="@android:drawable/ic_lock_lock"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
@@ -38,7 +38,7 @@
 
         <!-- Android's always-on VPN starts it, also after a restart. -->
         <service
-            android:name=".BlockVpnService"
+            android:name=".FilterVpnService"
             android:directBootAware="true"
             android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE">
