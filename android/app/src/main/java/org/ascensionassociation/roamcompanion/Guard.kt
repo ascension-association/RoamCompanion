@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 
@@ -29,6 +30,16 @@ import android.util.Log
 class RoamApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Android may show "RoamCompanion has stopped", and until someone closes
+        // that, a crashed process stays: it answers nothing, and the other one
+        // doesn't notice. So a crash ends the process at once, unannounced.
+        Thread.setDefaultUncaughtExceptionHandler { thread, why ->
+            try {
+                Log.e(Lock.TAG, "crashed on ${thread.name}", why)
+            } finally {
+                Process.killProcess(Process.myPid())
+            }
+        }
         // The guard's process does its own checking.
         if (getProcessName() == packageName) Lock(this).keepVpn()
     }
