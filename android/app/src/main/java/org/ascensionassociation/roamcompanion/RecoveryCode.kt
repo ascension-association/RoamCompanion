@@ -10,7 +10,8 @@ import javax.crypto.spec.PBEKeySpec
 /**
  * The code that opens a locked phone without a connection. The parent sees
  * it once, before the phone locks; [file] keeps only a salted hash of it.
- * Eight digits are safe because wrong ones soon mean a wait of an hour each.
+ * Six digits are few enough to remember while typing them, and safe because
+ * wrong ones soon mean an hour's wait each: a year of trying finds under 1% of codes.
  */
 class RecoveryCode(private val file: File, private val now: () -> Moment) {
     /** A time that changing the phone's clock can't move: which start of the phone this is, and how long ago it was. */
@@ -73,11 +74,11 @@ class RecoveryCode(private val file: File, private val now: () -> Moment) {
     }
 
     companion object {
-        private const val LENGTH = 8
+        private const val LENGTH = 6
         private const val FREE_TRIES = 5
         private const val MINUTE = 60_000L
 
-        /** A new code, such as 48271936. */
+        /** A new code, such as 482719. */
         fun make(): String = SecureRandom().let { random -> (1..LENGTH).joinToString("") { "${random.nextInt(10)}" } }
 
         /** The digits alone, however they were spaced. */

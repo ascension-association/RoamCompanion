@@ -27,7 +27,7 @@ cd android
 ./trial.sh release  # undo everything and stop managing the phone
 ```
 
-The app has the same buttons, for when the phone isn't connected. Locking the phone shows an eight-digit recovery code once: write it down. While the phone is locked, the app asks for it before it unlocks or releases the phone, or allows the internet again. After five wrong codes it makes people wait before the next try: a minute at first, then up to an hour. Restarting the phone or changing its clock doesn't shorten the wait. The commands above don't ask for it, and they exist only in debug builds.
+The app has the same buttons, for when the phone isn't connected. Locking the phone shows a six-digit recovery code once: write it down. While the phone is locked, the app asks for it before it unlocks or releases the phone, or allows the internet again. After five wrong codes it makes people wait before the next try: a minute at first, then up to an hour. Restarting the phone or changing its clock doesn't shorten the wait. The commands above don't ask for it, and they exist only in debug builds.
 
 After a restart, a slow phone can take about ten seconds to load the block lists. Websites don't open until it has.
 
