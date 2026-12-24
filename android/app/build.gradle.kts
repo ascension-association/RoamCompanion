@@ -18,8 +18,8 @@ android {
         // app from being force-stopped or having its data cleared.
         minSdk = 30
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.0.7-trial"
+        versionCode = 8
+        versionName = "0.0.8-trial"
         ndk.abiFilters += "arm64-v8a" // all the filter is built for
     }
 
@@ -45,5 +45,8 @@ val buildFltrMobile by tasks.registering(Exec::class) {
 
 dependencies {
     implementation(files(fltrMobileAar).builtBy(buildFltrMobile))
+    implementation(libs.zxing.android.embedded)
+    implementation(libs.androidx.core) // the scanner needs it, but doesn't say so
     testImplementation(libs.junit)
+    testImplementation(libs.json) // Android has it, but the unit tests' Android is empty
 }

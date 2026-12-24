@@ -2,6 +2,7 @@ package org.ascensionassociation.roamcompanion
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.WindowManager
@@ -10,11 +11,15 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.google.zxing.integration.android.IntentIntegrator
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /** The trial's one screen: what is locked, and buttons to change it. */
 class MainActivity : Activity() {
     private val lock by lazy { Lock(this) }
     private lateinit var status: TextView
+    private lateinit var link: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +35,9 @@ class MainActivity : Activity() {
             },
         )
         column.addView(TextView(this).apply { text = "Trial build. Not for a phone anyone depends on." })
+        link = TextView(this)
+        column.addView(link)
+        button("Link to FLTR") { withCode { scan() } }
         button("Lock this phone") { lockPhone() }
         button("Unlock") { withCode { show(lock.unlock()) } }
         button("Stop all internet") { blocking(true) }
@@ -41,11 +49,114 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
             addView(column)
         })
+        if (savedInstanceState == null) opened(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        opened(intent)
     }
 
     override fun onResume() {
         super.onResume()
+        Sync.of(this).kick()
         show(emptyList())
+        showLinkSoon()
+    }
+
+    override fun onPause() {
+        link.removeCallbacks(tick)
+        super.onPause()
+    }
+
+    /** The link's part changes by itself while the app is open. */
+    private fun showLinkSoon() {
+        link.removeCallbacks(tick)
+        link.postDelayed(tick, 1_000)
+    }
+
+    private val tick: Runnable = Runnable {
+        showLink()
+        showLinkSoon()
+    }
+
+    private fun showLink() {
+        link.text = Sync.of(this).status()
+    }
+
+    /** Opened with a link code, by a camera app that read one. */
+    private fun opened(intent: Intent) {
+        // Reopened from the recent apps: that code was dealt with then.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val code = intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        withCode { offer(code) }
+    }
+
+    private fun scan() {
+        IntentIntegrator(this)
+            .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+            .setPrompt("Scan the code in the FLTR app, on the person’s page")
+            .setBeepEnabled(false)
+            .setOrientationLocked(false)
+            .initiateScan()
+    }
+
+    @Deprecated("The replacement needs AndroidX's activities")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        IntentIntegrator.parseActivityResult(requestCode, resultCode, data)?.contents?.let(::offer)
+    }
+
+    private fun offer(scanned: String) {
+        val code = try {
+            LinkCode.parse(scanned)
+        } catch (e: Refused) {
+            return say(e.message.orEmpty())
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Link this phone?")
+            .setMessage("It follows the rules a parent sets on the FLTR appliance at ${code.host}. Only continue with a code from your own family’s FLTR app.")
+            .setPositiveButton("Link") { _, _ -> linkTo(code) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** The code to link with once Android's question about the home network is answered. */
+    private var waiting: LinkCode? = null
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val code = waiting ?: return
+        waiting = null
+        if (lock.mayUseHomeNetwork) {
+            linkTo(code)
+        } else {
+            say("RoamCompanion needs Android’s Nearby devices permission to reach your FLTR appliance. Allow it in the phone’s Settings, under Apps, RoamCompanion, Permissions.")
+        }
+    }
+
+    private fun linkTo(code: LinkCode) {
+        // A device owner grants it to itself, in Sync.link.
+        if (!lock.isOwner && !lock.mayUseHomeNetwork) {
+            waiting = code
+            return requestPermissions(arrayOf(Lock.HOME_NETWORK), 0)
+        }
+        link.text = "Linking…"
+        thread {
+            val said = try {
+                "This phone is linked for ${Sync.of(this).link(code).person}."
+            } catch (e: Refused) {
+                e.message.orEmpty()
+            } catch (e: AnswerException) {
+                if (e.code == 401) "That code has been used or has expired. Make a new one in the FLTR app." else e.message.orEmpty()
+            } catch (_: IOException) {
+                "Can’t reach your FLTR appliance. Is this phone on the home Wi-Fi?"
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                showLink()
+                say(said)
+            }
+        }
     }
 
     /** Shows the recovery code before anything locks, so the phone is never locked without it. */
@@ -99,12 +210,17 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Release this phone?")
             .setMessage("RoamCompanion removes every restriction and stops managing this phone.")
-            .setPositiveButton("Release") { _, _ -> show(lock.release()) }
+            .setPositiveButton("Release") { _, _ ->
+                val failed = lock.release()
+                if (failed.isEmpty()) Sync.of(this).releasedHere()
+                show(failed)
+            }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun show(failed: List<String>) {
+        showLink()
         status.text = (failed.map { "Failed: $it" } + lock.status()).joinToString("\n")
     }
 }

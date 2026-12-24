@@ -41,7 +41,10 @@ class RoamApplication : Application() {
             }
         }
         // The guard's process does its own checking.
-        if (getProcessName() == packageName) Lock(this).keepVpn()
+        if (getProcessName() == packageName) {
+            Lock(this).keepVpn()
+            Sync.of(this).kick()
+        }
     }
 }
 
@@ -155,22 +158,40 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = Lock(context).keepVpn()
 }
 
-/** The last resort: starting it starts the main process, which turns the VPN back on. */
+/**
+ * The last resort: starting it starts the main process, which turns the VPN
+ * back on. A linked phone also syncs in it: a released one is an ordinary app
+ * again, which Android lets use the network in the background only in a job.
+ */
 class CheckJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Lock(this).keepVpn()
-        return false
+        val sync = Sync.of(this)
+        if (!sync.isLinked) return false
+        sync.now { jobFinished(params, params.jobId == TELL && sync.isLinked) }
+        return true
     }
 
     override fun onStopJob(params: JobParameters) = false
 
     companion object {
         private const val ID = 1
+        private const val TELL = 2
 
         fun schedule(context: Context) {
             context.getSystemService(JobScheduler::class.java).schedule(
                 JobInfo.Builder(ID, ComponentName(context, CheckJob::class.java))
                     .setPeriodic(JobInfo.getMinPeriodMillis())
+                    .setPersisted(true)
+                    .build(),
+            )
+        }
+
+        /** Runs once, as soon as there's a network, and again until the appliance knows of the release. */
+        fun tellRelease(context: Context) {
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(TELL, ComponentName(context, CheckJob::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true)
                     .build(),
             )

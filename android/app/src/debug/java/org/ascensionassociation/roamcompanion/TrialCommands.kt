@@ -17,6 +17,7 @@ class TrialCommands : BroadcastReceiver() {
         val lock = Lock(context)
         val app = intent.getStringExtra("app")
         if (intent.getStringExtra("do") == "online") return online(goAsync())
+        if (intent.getStringExtra("do") == "link") return link(context, app!!, goAsync())
         val answer = runCatching {
             when (val command = intent.getStringExtra("do")) {
                 "status" -> lock.status()
@@ -28,7 +29,8 @@ class TrialCommands : BroadcastReceiver() {
                 "unlock" -> report(lock.unlock())
                 // Tries a recovery code as the app does, and changes nothing else.
                 "code" -> lock.refusal(app!!) ?: "That is the recovery code."
-                "release" -> report(lock.release())
+                "release" -> report(lock.release().also { if (it.isEmpty()) Sync.of(context).releasedHere() })
+                "rules" -> Sync.of(context).status()
                 "block" -> "ok".also { FilterVpnService.setBlocking(context, true) }
                 "allow" -> "ok".also { FilterVpnService.setBlocking(context, false) }
                 "suspend" -> "ok".also { lock.setSuspended(listOf(app!!), true) }
@@ -48,6 +50,15 @@ class TrialCommands : BroadcastReceiver() {
 
     private fun report(failed: List<String>) =
         if (failed.isEmpty()) "ok" else failed.joinToString("\n", "failed:\n")
+
+    /** Links the phone, without asking, with the text of the FLTR app's code. */
+    private fun link(context: Context, code: String, result: PendingResult) {
+        thread {
+            result.resultData = runCatching { "linked for ${Sync.of(context).link(LinkCode.parse(code)).user}" }
+                .getOrElse { "failed: $it" }
+            result.finish()
+        }
+    }
 
     /** Whether RoamCompanion itself reaches the internet. */
     private fun online(result: PendingResult) {

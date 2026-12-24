@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -76,6 +77,7 @@ class Lock(private val context: Context) {
         step("support message") {
             dpm.setShortSupportMessage(admin, context.getString(R.string.support_message))
         }
+        step("home network") { allowHomeNetwork() }
         // Without lockdown: it would cut off everything the VPN doesn't carry.
         step("always-on VPN") { dpm.setAlwaysOnVpnPackage(admin, self, false) }
         step("check") { CheckJob.schedule(context) }
@@ -87,7 +89,7 @@ class Lock(private val context: Context) {
         code.clear()
         step("internet") { FilterVpnService.setBlocking(context, false) }
         step("check") {
-            CheckJob.cancel(context)
+            if (!Sync.of(context).isLinked) CheckJob.cancel(context)
             context.stopService(Intent(context, GuardService::class.java))
         }
         step("always-on VPN") { dpm.setAlwaysOnVpnPackage(admin, null, false) }
@@ -148,6 +150,19 @@ class Lock(private val context: Context) {
             .onFailure { Log.w(TAG, "restarting the VPN", it) }
     }
 
+    /** Whether Android lets this app reach the appliance; from Android 17 that takes a permission. */
+    val mayUseHomeNetwork
+        get() = Build.VERSION.SDK_INT < 37 || context.checkSelfPermission(HOME_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    /** Grants it without asking, and for good, if this app is the device owner. */
+    fun allowHomeNetwork() {
+        if (Build.VERSION.SDK_INT < 37 || !isOwner) return
+        check(dpm.setPermissionGrantState(admin, self, HOME_NETWORK, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)) { "refused" }
+    }
+
+    /** Whether the lock and the filter are both on, for the parent to see. */
+    val isProtecting get() = isLocked && dpm.getAlwaysOnVpnPackage(admin) == self
+
     fun status(): String = buildString {
         appendLine("device owner: $isOwner")
         appendLine("Android ${Build.VERSION.RELEASE} (${Build.MANUFACTURER} ${Build.MODEL})")
@@ -182,6 +197,7 @@ class Lock(private val context: Context) {
 
     companion object {
         const val TAG = "RoamCompanion"
+        const val HOME_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val CHROME = "com.android.chrome"
         private const val SUSPENDED = "suspended"
 

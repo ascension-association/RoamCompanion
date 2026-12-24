@@ -1,7 +1,6 @@
 package org.ascensionassociation.roamcompanion
 
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -25,7 +24,7 @@ class RecoveryCode(private val file: File, private val now: () -> Moment) {
 
     fun set(code: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        write(file, "${hex(salt)} ${hex(hash(code, salt))}")
+        file.replaceWith("${hex(salt)} ${hex(hash(code, salt))}")
         triesFile.delete()
     }
 
@@ -34,7 +33,7 @@ class RecoveryCode(private val file: File, private val now: () -> Moment) {
         val code = clean(typed)
         if (!isSet || code.length != LENGTH || waitLeft() > 0) return false
         // Counted as wrong before it's checked, so ending the app meanwhile doesn't win a try.
-        write(triesFile, now().let { "${wrong() + 1} ${it.boot} ${it.sinceBoot}" })
+        triesFile.replaceWith(now().let { "${wrong() + 1} ${it.boot} ${it.sinceBoot}" })
         val (salt, hash) = file.readText().split(' ').map(::bytes)
         return MessageDigest.isEqual(hash, hash(code, salt)).also { if (it) triesFile.delete() }
     }
@@ -61,16 +60,6 @@ class RecoveryCode(private val file: File, private val now: () -> Moment) {
         if (!triesFile.exists()) return null
         val (wrong, boot, sinceBoot) = triesFile.readText().split(' ')
         return Tries(wrong.toInt(), Moment(boot.toInt(), sinceBoot.toLong()))
-    }
-
-    /** Replaces [to] whole, and on the disk itself, so that cutting the power can't undo or damage it. */
-    private fun write(to: File, text: String) {
-        val new = File(to.path + ".new")
-        FileOutputStream(new).use {
-            it.write(text.toByteArray())
-            it.fd.sync()
-        }
-        check(new.renameTo(to)) { "can't write ${to.name}" }
     }
 
     companion object {

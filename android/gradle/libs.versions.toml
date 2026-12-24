@@ -1,9 +1,15 @@
 [versions]
 agp = "9.5.3"
+androidx-core = "1.20.0"
+json = "20261213"
 junit = "4.13.2"
+zxing-android-embedded = "4.3.0"
 
 [libraries]
+androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
+json = { module = "org.json:json", version.ref = "json" }
 junit = { module = "junit:junit", version.ref = "junit" }
+zxing-android-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing-android-embedded" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
