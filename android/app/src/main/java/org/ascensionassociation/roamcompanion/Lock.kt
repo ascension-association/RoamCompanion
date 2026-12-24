@@ -108,6 +108,8 @@ class Lock(private val context: Context) {
      * else could undo it afterwards.
      */
     fun release(): List<String> {
+        // Android refuses the last step until then, so don't start on the others.
+        if (!users.isUserUnlocked) return listOf("unlock the phone’s screen first; nothing has changed")
         val failed = unlock()
         if (failed.isNotEmpty()) return failed
         return steps {
