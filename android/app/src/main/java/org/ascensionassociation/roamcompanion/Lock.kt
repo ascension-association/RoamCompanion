@@ -73,6 +73,12 @@ class Lock(private val context: Context) {
         step("uninstall") { dpm.setUninstallBlocked(admin, self, true) }
         step("user control") { dpm.setUserControlDisabledPackages(admin, listOf(self)) }
         step("automatic time") { dpm.setAutoTimeEnabled(admin, true) }
+        // The restriction above keeps the setting as it is, also a provider
+        // chosen before, whose lookups would go around the filter.
+        step("private DNS") {
+            val result = dpm.setGlobalPrivateDnsModeOpportunistic(admin)
+            check(result == DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR) { "refused ($result)" }
+        }
         step("Chrome") { dpm.setApplicationRestrictions(admin, CHROME, chromeSettings()) }
         step("support message") {
             dpm.setShortSupportMessage(admin, context.getString(R.string.support_message))
@@ -172,10 +178,18 @@ class Lock(private val context: Context) {
         }
         appendLine("uninstall blocked: ${dpm.isUninstallBlocked(admin, self)}")
         appendLine("user control off: ${self in dpm.getUserControlDisabledPackages(admin)}")
+        appendLine("private DNS: ${privateDns()}")
         appendLine("locked: $isLocked")
         appendLine("always-on VPN: ${dpm.getAlwaysOnVpnPackage(admin) == self}")
         appendLine("VPN: ${FilterVpnService.status()}")
         append("suspended: ${suspended().joinToString().ifEmpty { "none" }}")
+    }
+
+    private fun privateDns() = when (val mode = dpm.getGlobalPrivateDnsMode(admin)) {
+        DevicePolicyManager.PRIVATE_DNS_MODE_OFF -> "off"
+        DevicePolicyManager.PRIVATE_DNS_MODE_OPPORTUNISTIC -> "automatic"
+        DevicePolicyManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME -> "a provider"
+        else -> "unknown ($mode)"
     }
 
     private fun chromeSettings() = Bundle().apply {
