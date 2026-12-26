@@ -1,4 +1,4 @@
-<img width="300" alt="RoamCompanion logo: an astronaut and a tiger" src="branding/logo.png" />
+<img width="300" alt="RoamCompanion logo: an astronaut riding a rocket with a shield on its side" src="branding/logo.png" />
 
 # RoamCompanion
 
@@ -46,4 +46,4 @@ Linking needs an appliance and a FLTR app with linked phones (from FLTR 0.6.18),
 
 ## License
 
-[MPL-2.0](LICENSE). The logo is not covered by it: it's licensed from [Catalyst Vibes](https://catalystvibes.com/), and may not be redistributed on its own.
+[MPL-2.0](LICENSE). The logo is not covered by it.

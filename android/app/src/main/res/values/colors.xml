@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The same backdrop as the FLTR app's icon. -->
-    <color name="ic_launcher_background">#DDE3EE</color>
+    <!-- The logo's backdrop. -->
+    <color name="ic_launcher_background">#F4F7FA</color>
 </resources>
