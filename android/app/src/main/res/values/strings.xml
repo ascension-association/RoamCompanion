@@ -1,4 +1,6 @@
 <resources>
-    <string name="app_name">RoamCompanion</string>
-    <string name="support_message">RoamCompanion protects this phone. Ask a parent to change this.</string>
+    <string name="app_name">Roam Companion</string>
+    <!-- Under the icon, where the full name would be cut off. -->
+    <string name="launcher_label">Roam</string>
+    <string name="support_message">Roam Companion protects this phone. Ask a parent to change this.</string>
 </resources>

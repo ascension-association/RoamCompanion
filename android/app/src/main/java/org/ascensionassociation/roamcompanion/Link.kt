@@ -31,7 +31,7 @@ data class LinkCode(val url: String, val token: String, val pin: String) {
             if (text.startsWith("fltr://pair")) {
                 throw Refused("That code pairs a parent’s phone. In the FLTR app, open the person’s page and tap Add a phone.")
             }
-            if (!text.startsWith("roamcompanion://link?")) throw Refused("That isn’t a RoamCompanion code.")
+            if (!text.startsWith("roamcompanion://link?")) throw Refused("That isn’t a Roam Companion code.")
             val values = text.substringAfter('?').split('&').associate {
                 it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
             }

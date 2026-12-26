@@ -13,7 +13,7 @@ import android.provider.Settings
 import android.util.Log
 import java.io.File
 
-/** Everything RoamCompanion does as Android's device owner, and undoing it. */
+/** Everything Roam Companion does as Android's device owner, and undoing it. */
 class Lock(private val context: Context) {
     private val dpm = context.getSystemService(DevicePolicyManager::class.java)
     private val users = context.getSystemService(UserManager::class.java)
@@ -83,7 +83,7 @@ class Lock(private val context: Context) {
         step("check") { CheckJob.schedule(context) }
     }
 
-    /** Undoes [lock] and the rest, and leaves RoamCompanion the device owner. */
+    /** Undoes [lock] and the rest, and leaves Roam Companion the device owner. */
     fun unlock(): List<String> = steps {
         isLocked = false
         code.clear()

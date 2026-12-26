@@ -102,9 +102,9 @@ data class Rules(
             return try {
                 parse(JSONObject(String(payload)))
             } catch (e: JSONException) {
-                throw Refused("This version of RoamCompanion can't read these rules: ${e.message}")
+                throw Refused("This version of Roam Companion can't read these rules: ${e.message}")
             } catch (e: java.time.DateTimeException) {
-                throw Refused("This version of RoamCompanion can't read these rules: ${e.message}")
+                throw Refused("This version of Roam Companion can't read these rules: ${e.message}")
             }
         }
 

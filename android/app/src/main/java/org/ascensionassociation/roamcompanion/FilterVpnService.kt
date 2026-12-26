@@ -19,7 +19,7 @@ import org.ascensionassociation.fltr.filter.mobile.Protection
 /**
  * The phone's one VPN. Normally it carries only DNS, answered on the phone by
  * FLTR's own filter ([Protection]). To stop the internet, it takes every
- * app's traffic and drops it. RoamCompanion is left out of it, so it can
+ * app's traffic and drops it. Roam Companion is left out of it, so it can
  * always download its lists and hear from the appliance.
  */
 class FilterVpnService : VpnService() {

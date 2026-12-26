@@ -60,7 +60,7 @@ class TrialCommands : BroadcastReceiver() {
         }
     }
 
-    /** Whether RoamCompanion itself reaches the internet. */
+    /** Whether Roam Companion itself reaches the internet. */
     private fun online(result: PendingResult) {
         thread {
             result.resultData = runCatching {

@@ -1,6 +1,6 @@
-<img width="300" alt="RoamCompanion logo: an astronaut riding a rocket with a shield on its side" src="branding/logo.png" />
+<img width="300" alt="Roam Companion logo: an astronaut riding a rocket with a shield on its side" src="branding/logo.png" />
 
-# RoamCompanion
+# Roam Companion
 
 Advanced [FLTR](https://github.com/ascension-association/FLTR) companion app for mobile devices.
 
@@ -35,7 +35,9 @@ If the app can't release the phone, `./trial.sh remove` does it over USB; that w
 
 ### Linking
 
-Linking needs an appliance and a FLTR app with linked phones (from FLTR 0.6.18), and both phones on the home network. In the FLTR app, open the person's page and tap _Add a phone_ under RoamCompanion; on this phone, tap _Link to FLTR_ and scan the code, or open it with the camera app. A code works once, within 10 minutes. On a locked phone, linking needs the recovery code.
+Under its icon, the app is called _Roam_.
+
+Linking needs an appliance and a FLTR app with linked phones (from FLTR 0.6.18), and both phones on the home network. In the FLTR app, open the person's page and tap _Add a phone_ under Roam Companion; on this phone, tap _Link to FLTR_ and scan the code, or open it with the camera app. A code works once, within 10 minutes. On a locked phone, linking needs the recovery code.
 
 - The phone gets a key of its own, which only fetches its rules, and knows the appliance by its certificate, which the code names.
 - The rules are signed with the family's key. The phone refuses rules that aren't, that are for another phone, or that are older than the ones it has, and keeps the last good ones when it can't reach the appliance.

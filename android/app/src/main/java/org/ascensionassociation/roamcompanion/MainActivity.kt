@@ -23,6 +23,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setTitle(R.string.app_name) // the label is the short one, for the icon
         val pad = (16 * resources.displayMetrics.density).toInt()
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -130,7 +131,7 @@ class MainActivity : Activity() {
         if (lock.mayUseHomeNetwork) {
             linkTo(code)
         } else {
-            say("RoamCompanion needs Android’s Nearby devices permission to reach your FLTR appliance. Allow it in the phone’s Settings, under Apps, RoamCompanion, Permissions.")
+            say("Roam Companion needs Android’s Nearby devices permission to reach your FLTR appliance. Allow it in the phone’s Settings, under Apps, Roam Companion, Permissions.")
         }
     }
 
@@ -209,7 +210,7 @@ class MainActivity : Activity() {
     private fun confirmRelease() {
         AlertDialog.Builder(this)
             .setTitle("Release this phone?")
-            .setMessage("RoamCompanion removes every restriction and stops managing this phone.")
+            .setMessage("Roam Companion removes every restriction and stops managing this phone.")
             .setPositiveButton("Release") { _, _ ->
                 val failed = lock.release()
                 if (failed.isEmpty()) Sync.of(this).releasedHere()

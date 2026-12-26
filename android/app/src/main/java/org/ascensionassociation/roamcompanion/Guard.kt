@@ -30,7 +30,7 @@ import android.util.Log
 class RoamApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        // Android may show "RoamCompanion has stopped", and until someone closes
+        // Android may show "Roam Companion has stopped", and until someone closes
         // that, a crashed process stays: it answers nothing, and the other one
         // doesn't notice. So a crash ends the process at once, unannounced.
         Thread.setDefaultUncaughtExceptionHandler { thread, why ->
