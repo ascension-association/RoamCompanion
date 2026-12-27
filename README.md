@@ -43,6 +43,7 @@ Linking needs an appliance and a FLTR app with linked phones (from FLTR 0.6.18),
 - The rules are signed with the family's key. The phone refuses rules that aren't, that are for another phone, or that are older than the ones it has, and keeps the last good ones when it can't reach the appliance.
 - While the screen is on, changes arrive within seconds; with it off, the phone asks about every 15 minutes. So far it does that only on the home network.
 - When a parent releases the phone in the FLTR app, it undoes everything as `release` does, and tells the appliance. After a restart, Android doesn't allow that until someone has unlocked the screen, so it happens then. Releasing it on the phone tells the appliance too.
+- Releasing also ends Roam Companion's right to lock the phone, and linking it again doesn't bring that back: run `./trial.sh setup` again. Until then the app says the phone isn't protected, and so does the FLTR app (from FLTR 0.6.20).
 
 `./trial.sh link "LINK"` links it with a code's text, and `./trial.sh rules` shows the rules.
 

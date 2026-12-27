@@ -3,4 +3,6 @@
     <!-- Under the icon, where the full name would be cut off. -->
     <string name="launcher_label">Roam</string>
     <string name="support_message">Roam Companion protects this phone. Ask a parent to change this.</string>
+    <!-- Not the device owner, such as after a release. -->
+    <string name="cannot_lock">This phone isn’t protected: Roam Companion can’t lock it until it’s set up on it again.</string>
 </resources>

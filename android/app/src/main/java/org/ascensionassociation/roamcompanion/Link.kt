@@ -115,9 +115,9 @@ class Appliance(private val url: String, private val pin: String, private val to
     }
 
     /** Checks in, and returns the rules once they're newer than [have], or after [waitSeconds]. */
-    fun sync(have: Long, waitSeconds: Int, version: String, protected: Boolean): SignedRules {
+    fun sync(have: Long, waitSeconds: Int, version: String, protected: Boolean, canLock: Boolean): SignedRules {
         val body = JSONObject().put("version", have).put("wait_seconds", waitSeconds)
-            .put("app_version", version).put("protected", protected)
+            .put("app_version", version).put("protected", protected).put("can_lock", canLock)
         val o = post("companion/sync", body, waitSeconds * 1000 + READ_MS)
         return try {
             SignedRules.from(o.getJSONObject("rules"))

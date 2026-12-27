@@ -110,7 +110,8 @@ class Sync private constructor(private val context: Context) {
             val have = runCatching { Rules.read(link.rules, link.familyKey) }.getOrNull()
             // A release that couldn't be finished doesn't need the appliance again.
             if (have?.release == true) return release(link)
-            val signed = appliance.sync(have?.version ?: 0, if (isScreenOn()) WAIT_SECONDS else 0, version, Lock(context).isProtecting)
+            val lock = Lock(context)
+            val signed = appliance.sync(have?.version ?: 0, if (isScreenOn()) WAIT_SECONDS else 0, version, lock.isProtecting, lock.isOwner)
             val rules = Rules.accept(signed, link.familyKey, link.phone, have)
             store.update(link.phone) { it.copy(rules = signed) }
             tried(link, "up to date, ${clock(Instant.now())}")
@@ -176,6 +177,7 @@ class Sync private constructor(private val context: Context) {
         }
         return buildString {
             appendLine("Linked to FLTR for ${rules.person}")
+            if (!Lock(context).isOwner) appendLine(context.getString(R.string.cannot_lock))
             appendLine("Last check: $lastTry")
             appendLine("Time left today: ${text(rules.left(now))}" + if (rules.paused && now < rules.dayEnd) " (paused)" else "")
             appendLine("Bedtime: ${rules.bedtime ?: "none"}")

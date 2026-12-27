@@ -162,6 +162,8 @@ class MainActivity : Activity() {
 
     /** Shows the recovery code before anything locks, so the phone is never locked without it. */
     private fun lockPhone() {
+        // Without this, it would show a code that opens nothing.
+        if (!lock.isOwner) return say(getString(R.string.cannot_lock))
         if (lock.isLocked) return show(lock.lock(""))
         val code = RecoveryCode.make()
         secure(
@@ -210,7 +212,7 @@ class MainActivity : Activity() {
     private fun confirmRelease() {
         AlertDialog.Builder(this)
             .setTitle("Release this phone?")
-            .setMessage("Roam Companion removes every restriction and stops managing this phone.")
+            .setMessage("Roam Companion removes every restriction and stops managing this phone. To lock it again later, Roam Companion has to be set up on it again; linking it isn’t enough.")
             .setPositiveButton("Release") { _, _ ->
                 val failed = lock.release()
                 if (failed.isEmpty()) Sync.of(this).releasedHere()
