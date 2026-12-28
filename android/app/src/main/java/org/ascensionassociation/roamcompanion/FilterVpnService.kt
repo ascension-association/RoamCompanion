@@ -67,9 +67,10 @@ class FilterVpnService : VpnService() {
     }
 
     private fun filter() {
-        val tun = build(Mobile.ClientV4, Mobile.ClientV6) {
-            addRoute(Mobile.ResolverV4, 32)
-            addDnsServer(Mobile.ResolverV4)
+        // No IPv4 address: WhatsApp sends its calls from the one it finds here,
+        // and as they don't go through this VPN, no answer finds its way back.
+        val tun = build(null, Mobile.ClientV6) {
+            allowFamily(OsConstants.AF_INET)
             addRoute(Mobile.ResolverV6, 128)
             addDnsServer(Mobile.ResolverV6)
             for (route in Mobile.blockedRoutes().split(' ')) {
@@ -120,11 +121,11 @@ class FilterVpnService : VpnService() {
         current?.stop()
     }
 
-    private fun build(v4: String, v6: String, routes: Builder.() -> Unit): ParcelFileDescriptor =
+    private fun build(v4: String?, v6: String, routes: Builder.() -> Unit): ParcelFileDescriptor =
         Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(MTU)
-            .addAddress(v4, 32)
+            .apply { if (v4 != null) addAddress(v4, 32) }
             .addAddress(v6, 128)
             .addDisallowedApplication(packageName)
             .setMetered(false)
