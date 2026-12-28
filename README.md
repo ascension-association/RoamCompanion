@@ -1,4 +1,4 @@
-<img width="300" alt="Roam Companion logo: an astronaut riding a rocket with a shield on its side" src="branding/logo.png" />
+<img width="300" alt="Roam Companion logo: a rocket with a shield on its side" src="branding/logo.png" />
 
 # Roam Companion
 
