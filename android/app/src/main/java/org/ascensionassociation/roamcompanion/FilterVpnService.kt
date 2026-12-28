@@ -17,8 +17,9 @@ import org.ascensionassociation.fltr.filter.mobile.Mobile
 import org.ascensionassociation.fltr.filter.mobile.Protection
 
 /**
- * The phone's one VPN. Normally it carries only DNS, answered on the phone by
- * FLTR's own filter ([Protection]). To stop the internet, it takes every
+ * The phone's one VPN. Normally it carries DNS, answered on the phone by
+ * FLTR's own filter ([Protection]), and passes on connections to Meta, for
+ * WhatsApp's calls ([Mobile.carriedRoutes]). To stop the internet, it takes every
  * app's traffic and drops it. Roam Companion is left out of it, so it can
  * always download its lists and hear from the appliance.
  */
@@ -67,13 +68,13 @@ class FilterVpnService : VpnService() {
     }
 
     private fun filter() {
-        // No IPv4 address: WhatsApp sends its calls from the one it finds here,
-        // and as they don't go through this VPN, no answer finds its way back.
-        val tun = build(null, Mobile.ClientV6) {
-            allowFamily(OsConstants.AF_INET)
+        // WhatsApp sends its calls from this IPv4 address, or without one here from
+        // the mobile network's even on Wi-Fi. Answers only find their way back if
+        // the calls go through this VPN: see carriedRoutes below.
+        val tun = build(Mobile.ClientV4, Mobile.ClientV6) {
             addRoute(Mobile.ResolverV6, 128)
             addDnsServer(Mobile.ResolverV6)
-            for (route in Mobile.blockedRoutes().split(' ')) {
+            for (route in (Mobile.blockedRoutes() + ' ' + Mobile.carriedRoutes()).split(' ')) {
                 val (address, bits) = route.split('/')
                 addRoute(address, bits.toInt())
             }
@@ -121,11 +122,11 @@ class FilterVpnService : VpnService() {
         current?.stop()
     }
 
-    private fun build(v4: String?, v6: String, routes: Builder.() -> Unit): ParcelFileDescriptor =
+    private fun build(v4: String, v6: String, routes: Builder.() -> Unit): ParcelFileDescriptor =
         Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(MTU)
-            .apply { if (v4 != null) addAddress(v4, 32) }
+            .addAddress(v4, 32)
             .addAddress(v6, 128)
             .addDisallowedApplication(packageName)
             .setMetered(false)

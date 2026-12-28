@@ -18,8 +18,8 @@ android {
         // app from being force-stopped or having its data cleared.
         minSdk = 30
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.0.9-trial"
+        versionCode = 10
+        versionName = "0.0.10-trial"
         ndk.abiFilters += "arm64-v8a" // all the filter is built for
     }
 

@@ -13,7 +13,7 @@ This repository is just getting started: there is nothing to install yet, only a
 
 ## The trial
 
-`android/` is a bare app that Android treats as the phone's device owner. It filters with FLTR's own block lists and safe search, on any network. It can be linked to an appliance and shows the rules set for its person there, but doesn't enforce time limits or bedtimes yet. The trial shows what Android lets a device owner lock, and what happens when someone tries to get around it. **Don't put it on a phone anyone depends on.**
+`android/` is a bare app that Android treats as the phone's device owner. It filters with FLTR's own block lists and safe search, on any network, and WhatsApp calls work with the filter on. It can be linked to an appliance and shows the rules set for its person there, but doesn't enforce time limits or bedtimes yet. The trial shows what Android lets a device owner lock, and what happens when someone tries to get around it. **Don't put it on a phone anyone depends on.**
 
 It needs a phone with no accounts on it, connected over USB with USB debugging on. Building needs Go and the Android NDK, for [FLTR's filter](https://github.com/ascension-association/FLTR-appliance/tree/main/mobile):
 
