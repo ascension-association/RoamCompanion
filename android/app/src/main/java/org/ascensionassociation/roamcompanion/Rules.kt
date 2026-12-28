@@ -8,6 +8,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Base64
 import org.json.JSONException
 import org.json.JSONObject
@@ -57,9 +58,17 @@ data class Rules(
      */
     fun left(now: Instant): Duration {
         if (now < dayEnd) return if (paused) Duration.ZERO else (allowance + extra - used).coerceAtLeast(Duration.ZERO)
+        return allowanceDays[dayAt(now).dayOfWeek] ?: allowance
+    }
+
+    /** When the day at [now] started. */
+    fun dayStartAt(now: Instant): Instant = if (now < dayEnd) dayStart else dayAt(now).toInstant()
+
+    /** The start of the day at [now], which is after [dayEnd]. */
+    private fun dayAt(now: Instant): ZonedDateTime {
         var day = dayEnd.atZone(zone)
         while (day.plusDays(1).toInstant() <= now) day = day.plusDays(1)
-        return allowanceDays[day.dayOfWeek] ?: allowance
+        return day
     }
 
     fun isHomePaused(now: Instant) = homePaused && (homePauseUntil == null || now < homePauseUntil)

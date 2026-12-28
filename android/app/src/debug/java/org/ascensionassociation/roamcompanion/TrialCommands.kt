@@ -31,6 +31,7 @@ class TrialCommands : BroadcastReceiver() {
                 "code" -> lock.refusal(app!!) ?: "That is the recovery code."
                 "release" -> report(lock.release().also { if (it.isEmpty()) Sync.of(context).releasedHere() })
                 "rules" -> Sync.of(context).status()
+                "time" -> ScreenTime.of(context).status()
                 "block" -> "ok".also { FilterVpnService.setBlocking(context, true) }
                 "allow" -> "ok".also { FilterVpnService.setBlocking(context, false) }
                 "suspend" -> "ok".also { lock.setSuspended(listOf(app!!), true) }

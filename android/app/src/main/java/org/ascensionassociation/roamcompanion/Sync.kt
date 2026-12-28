@@ -13,6 +13,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -168,7 +169,7 @@ class Sync private constructor(private val context: Context) {
 
     /** The link and its rules, for the app's screen. */
     fun status(now: Instant = Instant.now()): String {
-        val link = store.load() ?: return "Not linked to FLTR"
+        val link = store.load() ?: return "Not linked to FLTR\n${counted(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant(), now)}"
         if (link.released) return "Released. Telling FLTR when it can be reached."
         val rules = try {
             Rules.read(link.rules, link.familyKey)
@@ -179,11 +180,19 @@ class Sync private constructor(private val context: Context) {
             appendLine("Linked to FLTR for ${rules.person}")
             if (!Lock(context).isOwner) appendLine(context.getString(R.string.cannot_lock))
             appendLine("Last check: $lastTry")
+            appendLine(counted(rules.dayStartAt(now), now))
             appendLine("Time left today: ${text(rules.left(now))}" + if (rules.paused && now < rules.dayEnd) " (paused)" else "")
             appendLine("Bedtime: ${rules.bedtime ?: "none"}")
             if (rules.isHomePaused(now)) appendLine("The whole home is paused" + rules.homePauseUntil?.let { " until ${clock(it)}" }.orEmpty())
             append("Allowed sites: ${rules.allow.joinToString().ifEmpty { "none" }}")
         }
+    }
+
+    /** Not taken off the time left yet. */
+    private fun counted(dayStart: Instant, now: Instant): String {
+        val time = ScreenTime.of(context)
+        return "Used on this phone today: ${text(time.used(dayStart, now))}" +
+            if (time.hasUsageAccess) "" else ". Usage access is off, so internet calls count too"
     }
 
     private fun text(d: Duration) = if (d.toHours() > 0) "${d.toHours()} h ${d.toMinutes() % 60} min" else "${d.toMinutes()} min"

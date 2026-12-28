@@ -47,6 +47,16 @@ Linking needs an appliance and a FLTR app with linked phones (from FLTR 0.6.18),
 
 `./trial.sh link "LINK"` links it with a code's text, and `./trial.sh rules` shows the rules.
 
+### Screen time
+
+While it's locked, the phone counts the minutes it's used, on any network or none, and shows them in the app. So far that's all: they aren't sent to the appliance or taken off the time left.
+
+- A minute counts once the screen has been on and unlocked for 30 seconds of it.
+- Being on a call doesn't count, regular or in an app such as WhatsApp, while the calling app or the home screen is in front. Anything else opened during the call does.
+- To tell the two apart, Roam Companion looks up which app is in front, only during a call, and neither keeps nor sends it. That needs Android's _Usage access_, which `./trial.sh setup` turns on. Someone using the phone can turn it off in Settings; then only regular phone calls are left out, and the app says so.
+
+`./trial.sh time` shows what the phone sees right now. On a phone set up before this, turn on usage access with `adb shell pm grant org.ascensionassociation.roamcompanion android.permission.PACKAGE_USAGE_STATS`.
+
 ## License
 
 [MPL-2.0](LICENSE). The logo is not covered by it.

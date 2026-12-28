@@ -44,6 +44,7 @@ class RoamApplication : Application() {
         if (getProcessName() == packageName) {
             Lock(this).keepVpn()
             Sync.of(this).kick()
+            ScreenTime.of(this)
         }
     }
 }
